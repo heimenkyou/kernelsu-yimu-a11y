@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>一木记账无障碍守护</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --text:#16181d; --muted:#6b7280;
+    --line:#e3e6ea; --accent:#2f6feb; --accent-text:#ffffff;
+    --ok:#12864f; --warn:#9a6a00; --bad:#c02b2b;
+    --btn:#eef1f5; --btn-text:#24272e; --code:#f0f2f5;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1114; --card:#191c21; --text:#e8ebf0; --muted:#8b94a3;
+      --line:#262a31; --accent:#5a94ff; --accent-text:#0c1220;
+      --ok:#46d39a; --warn:#e2a94a; --bad:#ff6b74;
+      --btn:#22262d; --btn-text:#dde2ea; --code:#14171b;
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;padding:18px 14px 36px;background:var(--bg);color:var(--text);
+    font:15px/1.6 -apple-system,"Noto Sans SC","PingFang SC","Segoe UI",system-ui,sans-serif;
+  }
+  h1{font-size:18px;font-weight:650;margin:0 0 4px;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:12.5px;margin:0 0 16px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:14px;margin-bottom:12px;
+  }
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:26px}
+  .label{font-size:14px;font-weight:500}
+  .meta{color:var(--muted);font-size:12.5px;margin-top:8px;word-break:break-word}
+  .badge{
+    flex:0 0 auto;font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px;
+    border:1px solid var(--line);color:var(--muted);white-space:nowrap;
+  }
+  .badge.ok{color:var(--ok);border-color:var(--ok)}
+  .badge.bad{color:var(--bad);border-color:var(--bad)}
+  .badge.warn{color:var(--warn);border-color:var(--warn)}
+  .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:12px}
+  button{
+    font:inherit;font-size:13.5px;padding:10px 12px;border-radius:10px;
+    border:1px solid transparent;background:var(--btn);color:var(--btn-text);cursor:pointer;
+    transition:opacity .15s,transform .08s;
+  }
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.45;pointer-events:none}
+  button.primary{background:var(--accent);color:var(--accent-text);font-weight:600}
+  button.danger{color:var(--bad)}
+  button.ghost{background:transparent;border-color:var(--line);color:var(--muted);padding:6px 12px;font-size:12.5px}
+  .notice{
+    display:none;margin-bottom:12px;padding:12px 14px;border-radius:12px;font-size:13px;
+    background:var(--card);border:1px solid var(--warn);color:var(--warn);
+  }
+  .notice.show{display:block}
+  .switch{position:relative;display:inline-block;width:46px;height:26px;flex:0 0 auto}
+  .switch input{opacity:0;width:0;height:0}
+  .switch span{
+    position:absolute;inset:0;border-radius:999px;background:var(--btn);
+    border:1px solid var(--line);transition:background .2s;
+  }
+  .switch span::after{
+    content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;
+    background:var(--muted);transition:transform .2s,background .2s;
+  }
+  .switch input:checked + span{background:var(--accent);border-color:var(--accent)}
+  .switch input:checked + span::after{transform:translateX(20px);background:var(--accent-text)}
+  pre{
+    margin:12px 0 0;padding:12px;border-radius:10px;background:var(--code);
+    font:12px/1.55 ui-monospace,"Cascadia Mono",Menlo,monospace;
+    white-space:pre-wrap;word-break:break-all;max-height:280px;overflow:auto;color:var(--text);
+  }
+  .spin{opacity:.6}
+</style>
+</head>
+<body>
+<h1>一木记账无障碍守护</h1>
+<p class="sub">com.wangc.bill · 无障碍服务被系统清理后自动重新绑定</p>
+
+<div class="notice" id="notice"></div>
+
+<section class="card">
+  <div class="row">
+    <span class="label">守护进程</span>
+    <span class="badge" id="daemon-badge">读取中</span>
+  </div>
+  <div class="meta" id="daemon-meta">正在读取状态…</div>
+  <div class="btns">
+    <button class="primary" id="btn-start">启动</button>
+    <button id="btn-restart">重启</button>
+    <button class="danger" id="btn-stop">停止</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="row">
+    <span class="label">无障碍服务</span>
+    <span class="badge" id="a11y-badge">读取中</span>
+  </div>
+  <div class="meta" id="a11y-meta">正在读取状态…</div>
+  <div class="btns">
+    <button class="primary" id="btn-fix">立即修复</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="row">
+    <span class="label">服务不在启用列表时自动加回</span>
+    <label class="switch"><input type="checkbox" id="chk-auto"><span></span></label>
+  </div>
+  <div class="meta">关闭后，只有服务仍在启用列表中但未绑定时才会补救。</div>
+</section>
+
+<section class="card">
+  <div class="row">
+    <span class="label">运行日志</span>
+    <button class="ghost" id="btn-log">刷新</button>
+  </div>
+  <pre id="logbox">正在读取…</pre>
+</section>
+
+<script>
+const CTL = "/data/adb/modules/yimu_a11y/ctl.sh";
+
+const A11Y_TEXT = {
+  ok: "无障碍服务处于绑定状态",
+  crashed: "服务已崩溃，系统没有重新绑定",
+  unbound: "服务在启用列表中，但没有建立绑定",
+  missing: "服务不在启用列表中"
+};
+
+const $ = (id) => document.getElementById(id);
+const elDaemonBadge = $("daemon-badge");
+const elDaemonMeta = $("daemon-meta");
+const elA11yBadge = $("a11y-badge");
+const elA11yMeta = $("a11y-meta");
+const elAuto = $("chk-auto");
+const elLog = $("logbox");
+const elNotice = $("notice");
+
+function hasKsu() {
+  return typeof ksu !== "undefined" && ksu && typeof ksu.exec === "function";
+}
+
+function toast(text) {
+  try { if (hasKsu() && typeof ksu.toast === "function") ksu.toast(text); } catch (e) {}
+}
+
+function execCmd(cmd) {
+  return new Promise((resolve, reject) => {
+    if (!hasKsu()) {
+      reject(new Error("当前模块管理器没有提供 Web 界面执行接口"));
+      return;
+    }
+    const name = "__ksu_cb_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+    window[name] = (errno, stdout, stderr) => {
+      delete window[name];
+      resolve({ errno: errno, stdout: stdout || "", stderr: stderr || "" });
+    };
+    try {
+      ksu.exec(cmd, "{}", name);
+    } catch (err) {
+      delete window[name];
+      reject(err);
+    }
+  });
+}
+
+async function run(cmd) {
+  const r = await execCmd(cmd);
+  if (r.errno !== 0) {
+    throw new Error(r.stderr.trim() || r.stdout.trim() || ("命令退出码 " + r.errno));
+  }
+  return r.stdout;
+}
+
+function parseKV(text) {
+  const out = {};
+  text.split("\n").forEach((line) => {
+    const i = line.indexOf("=");
+    if (i > 0) out[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+  });
+  return out;
+}
+
+function badge(el, text, cls) {
+  el.textContent = text;
+  el.className = "badge" + (cls ? " " + cls : "");
+}
+
+function showNotice(text) {
+  if (!text) { elNotice.className = "notice"; elNotice.textContent = ""; return; }
+  elNotice.className = "notice show";
+  elNotice.textContent = text;
+}
+
+let busy = false;
+
+async function act(fn, label) {
+  if (busy) return;
+  busy = true;
+  document.body.classList.add("spin");
+  try {
+    const out = await fn();
+    toast(label + "：" + (out.trim().split("\n").pop() || "完成"));
+  } catch (err) {
+    toast("操作失败：" + err.message);
+    showNotice(err.message);
+  } finally {
+    busy = false;
+    document.body.classList.remove("spin");
+    await refresh();
+  }
+}
+
+async function refresh() {
+  try {
+    const s = parseKV(await run(CTL + " status"));
+
+    const running = s.DAEMON_RUNNING === "1";
+    badge(elDaemonBadge, running ? "运行中" : "已停止", running ? "ok" : "bad");
+    elDaemonMeta.textContent = running
+      ? "进程号 " + s.DAEMON_PID + "，每 5 秒检查一次"
+      : "守护进程没有运行，系统不会自动补救";
+
+    const a11yOk = s.A11Y === "ok";
+    badge(elA11yBadge, a11yOk ? "已绑定" : "异常", a11yOk ? "ok" : "bad");
+    elA11yMeta.textContent = A11Y_TEXT[s.A11Y] || ("未知状态：" + s.A11Y);
+
+    elAuto.checked = s.AUTO_ADD === "1";
+
+    if (s.MODULE_DISABLED === "1") {
+      showNotice("模块已在模块管理器中停用。停用状态下开机不会自动启动守护进程，点击「启动」不会生效，需要先在模块管理器中启用。");
+    } else {
+      showNotice("");
+    }
+  } catch (err) {
+    badge(elDaemonBadge, "无法读取", "bad");
+    badge(elA11yBadge, "无法读取", "bad");
+    elDaemonMeta.textContent = err.message;
+    elA11yMeta.textContent = "请在模块管理器中确认本模块的页面接口可执行。";
+  }
+}
+
+async function loadLog() {
+  try {
+    const out = await run(CTL + " log 120");
+    elLog.textContent = out.trim() || "暂无日志";
+  } catch (err) {
+    elLog.textContent = err.message;
+  }
+}
+
+$("btn-start").onclick = () => act(() => run(CTL + " start"), "启动");
+$("btn-stop").onclick = () => act(() => run(CTL + " stop"), "停止");
+$("btn-restart").onclick = () => act(() => run(CTL + " restart"), "重启");
+$("btn-fix").onclick = () => act(() => run(CTL + " fix"), "修复");
+$("btn-log").onclick = () => loadLog();
+
+elAuto.onchange = () => act(
+  () => run(CTL + " auto-add " + (elAuto.checked ? "on" : "off")),
+  elAuto.checked ? "开启自动加回" : "关闭自动加回"
+);
+
+refresh();
+loadLog();
+</script>
+</body>
+</html>

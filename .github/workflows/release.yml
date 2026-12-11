@@ -1,0 +1,25 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 打包模块
+        run: |
+          cd module
+          zip -r ../yimu_a11y.zip .
+
+      - name: 发布附件
+        uses: softprops/action-gh-release@v2
+        with:
+          files: yimu_a11y.zip
