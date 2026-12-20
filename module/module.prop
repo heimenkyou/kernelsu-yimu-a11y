@@ -2,5 +2,5 @@ id=yimu_a11y
 name=一木记账无障碍守护
 version=1.0.1
 versionCode=101
-author=luowb
+author=heimenkyou
 description=一木记账(com.wangc.bill)的无障碍服务被系统清理后自动重新绑定，绕过无障碍设置页面的确认对话框与十秒倒计时。附带可作为控制面板的模块页面。
